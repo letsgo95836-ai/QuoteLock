@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,7 +20,15 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle assembleDebug --no-daemon
+      - run: cp app/build/outputs/apk/debug/app-debug.apk QuoteLock.apk
       - uses: actions/upload-artifact@v4
         with:
           name: QuoteLock-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: QuoteLock.apk
+      # 폰에서 바로 받을 수 있게 Releases에 APK 올리기
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest QuoteLock.apk --title "명언잠금 최신 APK" --notes "QuoteLock.apk 눌러서 다운받고 설치"
